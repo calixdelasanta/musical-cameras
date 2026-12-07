@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Musical Cameras · A Narrative Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ COLORS ============ */
+:root{
+  --bg:#ffffff; --ink:#1c1c1c; --muted:#6c6c6c; --line:#d4d4d4; --soft:#f1f1f1; --dot:#b0b0b0;
+  --trucks:#1d3f9e; --cars:#d98200; --bikes:#11865a; --peds:#e5103c;
+  --panel-shadow:0 10px 28px rgba(0,0,0,.07);
+}
+html[data-theme="dark"]{
+  --bg:#0e0e0f; --ink:#ececea; --muted:#98989a; --line:#303033; --soft:#1b1b1d; --dot:#58585c;
+  --trucks:#6d8dff; --cars:#ffb01f; --bikes:#3fcf92; --peds:#ff4d6d;
+  --panel-shadow:0 12px 32px rgba(0,0,0,.45);
+}
+
+/* ============ BASE ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.55 "DM Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2{font-weight:400;font-size:12px;text-transform:uppercase;letter-spacing:.14em}
+h2{color:var(--muted);margin-bottom:14px}
+.pill{background:var(--soft);border-radius:999px;padding:11px 22px;text-transform:uppercase;letter-spacing:.1em;font-size:12px;transition:background .2s,color .2s,border-color .2s}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot);flex:none}
+[hidden]{display:none!important}
+
+#site-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 32px;border-bottom:1px solid transparent}
+#site-header p{color:var(--muted);font-size:12px}
+#theme-toggle{display:flex;padding:9px;line-height:0;color:var(--muted)}
+#theme-toggle:hover{color:var(--ink)}
+#theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#theme-toggle .moon,html[data-theme="dark"] #theme-toggle .sun{display:none}
+html[data-theme="dark"] #theme-toggle .moon{display:inline}
+
+#status-line{display:flex;justify-content:center;align-items:center;padding:4px 16px 20px;color:var(--muted);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#atlas{display:grid;grid-template-columns:250px minmax(0,1fr) 370px;gap:44px;padding:0 32px 24px;max-width:1560px;margin:0 auto}
+
+/* ============ ENTRY VIEW + CONTROLS + GUIDE + DOCK ============ */
+#entry-view{position:relative;display:flex;flex-direction:column;height:calc(100vh - 104px);min-height:580px;overflow:hidden}
+#entry-map-wrap{position:relative;flex:1;min-height:0;overflow:hidden}
+#entry-map{display:block;width:100%;height:100%}
+
+#entry-controls{position:absolute;top:10px;right:24px;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tool-pill{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink)}
+.tool-pill:hover{border-color:var(--ink)}
+.tool-pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Guide Side Panel */
+#guide-panel{
+  position:absolute;top:56px;right:24px;z-index:5;width:320px;max-width:calc(100% - 32px);
+  max-height:calc(100% - 170px);overflow-y:auto;background:var(--bg);
+  border:1px solid var(--line);box-shadow:var(--panel-shadow);padding:16px 18px 18px;
+}
+.guide-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.guide-head h2{margin:0;color:var(--ink);font-size:11px}
+#guide-close{width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+#guide-close:hover{color:var(--ink)}
+.guide-intro{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.guide-list{display:flex;flex-direction:column;gap:8px}
+.guide-card{
+  text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);
+  background:var(--bg);transition:border-color .2s,background .2s;display:flex;flex-direction:column;gap:3px;
+}
+.guide-card:hover{border-color:var(--ink)}
+.guide-card[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.guide-card-title{font-size:11px;color:var(--ink);font-weight:500}
+.guide-card-sub{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.guide-note-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.55;color:var(--ink)}
+.guide-note-box p{margin-bottom:8px}
+.guide-hint{font-size:10.5px;color:var(--muted);font-style:italic;margin-bottom:0!important}
+
+/* Bottom Spectrum Dock */
+#entry-dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 32px 12px;z-index:3}
+#dock-single{max-width:1160px;margin:0 auto}
+.dock-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;font-size:11px}
+.dock-title{color:var(--ink);text-transform:uppercase;letter-spacing:.09em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-counts{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#entry-visualizer{display:block;width:100%;height:68px}
+
+#dock-compare{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cmp-panel{border:1px solid var(--line);padding:10px 14px 8px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color .2s}
+.cmp-panel.is-active{border-color:var(--ink)}
+.cmp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.cmp-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.cmp-name{font-size:11px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-name.is-empty{color:var(--muted)}
+.cmp-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-actions{display:flex;align-items:center;gap:6px;flex:none}
+.cmp-listen{padding:4px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.cmp-listen[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmp-listen:disabled{opacity:.35;cursor:default}
+.cmp-clear{width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:13px;line-height:1;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.cmp-clear:hover{color:var(--ink)}
+.cmp-clear:disabled{opacity:.25;cursor:default}
+.cmp-canvas{display:block;width:100%;height:66px}
+
+/* ============ MAPS (entry screen + small atlas) ============ */
+#atlas-map{display:block;width:100%;height:auto;max-height:290px;margin-bottom:14px;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+.island{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.hood-line{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+.park{fill:var(--soft);stroke:var(--dot);stroke-width:1}
+.water{fill:var(--bg);stroke:var(--dot);stroke-width:1}
+.hood-area{fill:var(--peds);opacity:0;transition:opacity .35s}
+.hood-area.lit{opacity:.13}
+.map-label{fill:var(--muted);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cam{cursor:pointer;outline:none}
+.cam .leader{stroke:var(--ink);stroke-width:.75;fill:none;opacity:.75}
+.cam .spot{fill:var(--ink)}
+.cam .badge{fill:var(--bg);stroke:var(--ink);stroke-width:1.2;transition:fill .2s}
+.cam .glyph{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round;transition:stroke .2s}
+.cam .icon{transition:transform .28s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+.cam .hood-name{fill:var(--ink);font-size:10px;letter-spacing:.07em;text-transform:uppercase}
+.cam .cam-name{fill:var(--muted);font-size:9px}
+.cam text{paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.cam:hover .icon,.cam:focus-visible .icon{transform:scale(1.18)}
+.cam:hover .badge,.cam:focus-visible .badge{fill:var(--ink)}
+.cam:hover .glyph,.cam:focus-visible .glyph{stroke:var(--bg)}
+/* Compare Mode filled state (no A/B badges) */
+.cam.is-compared .icon{transform:scale(1.12)}
+.cam.is-compared .badge{fill:var(--ink)}
+.cam.is-compared .glyph{stroke:var(--bg)}
+
+.pin{cursor:pointer}
+.pin .mark{fill:var(--dot);transition:fill .2s}
+.pin .ring{fill:none;stroke:transparent}
+.pin.active .mark{fill:var(--ink)}
+.pin.active .ring{stroke:var(--ink)}
+#back-to-map{padding:8px 16px;margin-bottom:16px}
+#plate-view{background:var(--bg)}
+#plate-view.overlay{position:fixed;left:0;right:0;bottom:0;z-index:6;overflow:hidden}
+#location-list{list-style:none;max-height:290px;overflow-y:auto;padding-right:6px}
+#location-list button{display:flex;gap:10px;width:100%;text-align:left;padding:6px 0;color:var(--muted)}
+#location-list .num{width:26px;flex:none;font-variant-numeric:tabular-nums}
+#location-list button[aria-pressed="true"]{color:var(--ink)}
+#location-list button[aria-pressed="true"] .name{text-decoration:underline;text-underline-offset:5px}
+
+/* ============ FRAME ============ */
+#frame-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px}
+#frame-title{margin:0;color:var(--ink);text-transform:none;letter-spacing:0;font-size:18px}
+#frame-hood{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+#frame-box{position:relative;aspect-ratio:352/240;width:100%;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#frame-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#frame-placeholder{color:var(--muted);text-align:center;padding:20px}
+#field-note{max-width:62ch;margin-top:16px;line-height:1.6}
+
+/* ============ LEGEND / MIXER ============ */
+.legend-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:12px}
+.legend-header h2{margin:0}
+#mix-status{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#legend{list-style:none}
+.track{padding:11px 0 13px;border-top:1px solid var(--line);transition:opacity .35s}
+.track-top{display:flex;align-items:center;gap:10px}
+.track-top .dot{width:12px;height:12px;background:var(--c)}
+.track-name{flex:1}
+.track-count{font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}
+.track-weight{color:var(--muted);font-size:12px;margin:2px 0 8px 22px}
+.track-bottom{display:flex;align-items:center;gap:8px;margin-left:22px}
+.tally{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-content:center;min-height:14px}
+.tally i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.track[data-category="pedestrians"] .tally i{opacity:.45}
+.track.solo[data-category="pedestrians"] .tally i{opacity:1}
+.toggle{width:28px;height:28px;border-radius:50%;background:var(--soft);font-size:11px;flex:none}
+.toggle[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.track.silenced{opacity:.22}
+.track.silenced:hover,.track.silenced:focus-within{opacity:.65}
+
+#solo-pedestrians{width:100%;margin-top:8px;padding:17px;border:1px solid var(--peds);background:transparent;color:var(--peds)}
+#solo-pedestrians[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--peds)}
+
+/* ============ TRANSPORT + SPECTRUM ============ */
+#transport{max-width:1560px;margin:0 auto;padding:0 32px 28px;display:flex;align-items:center;gap:28px}
+#play-toggle{background:var(--ink);color:var(--bg);min-width:170px}
+#spectrum{flex:1;min-width:0}
+#visualizer{display:block;width:100%;height:72px}
+#engine-status{color:var(--muted);font-size:11px}
+
+@media (max-width:1100px){
+  #atlas{grid-template-columns:200px minmax(0,1fr);gap:28px}
+  #mixer-panel{grid-column:1/-1}
+}
+@media (max-width:820px){
+  #dock-compare{grid-template-columns:1fr;gap:10px}
+  #entry-controls{right:16px}
+  #guide-panel{right:16px;width:calc(100% - 32px);max-height:52vh}
+  #entry-dock{padding:10px 16px}
+}
+@media (max-width:700px){
+  #atlas{grid-template-columns:minmax(0,1fr);padding:0 16px 20px}
+  #frame-panel{order:-1}
+  #site-header{padding-left:16px;padding-right:16px}
+  #entry-view{height:calc(100svh - 104px)}
+  #transport{flex-direction:column;align-items:stretch;padding:0 16px 24px;gap:14px}
+}
+</style>
+</head>
+<body>
+
+<header id="site-header">
+  <div>
+    <h1 id="site-title">Musical Cameras</h1>
+    <p>Calix Dela Santa</p>
+    <p>A narrative atlas of New York traffic cameras</p>
+    <p>Largely inspired by Train Jazz by Joshua Wolk</p>
+  </div>
+  <button id="theme-toggle" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></g>
+      <path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>
+    </svg>
+  </button>
+</header>
+
+<!-- INTERFACE #1: Entry Map, Controls, Guide Panel, and Spectrum Dock -->
+<section id="entry-view" aria-label="Map of Manhattan and Queens: choose a camera">
+  <div id="entry-map-wrap">
+    <div id="entry-controls" role="toolbar" aria-label="Map controls">
+      <button id="guide-btn" class="tool-pill" type="button" aria-pressed="false">Guide</button>
+      <button id="compare-btn" class="tool-pill" type="button" aria-pressed="false">Compare</button>
+      <button id="play-all-btn" class="tool-pill" type="button" aria-pressed="false">Play all (19)</button>
+    </div>
+
+    <!-- Collapsible Guide Side Panel -->
+    <aside id="guide-panel" aria-label="Listening guide" hidden>
+      <div class="guide-head">
+        <h2>Listening Guide</h2>
+        <button id="guide-close" type="button" aria-label="Close guide">×</button>
+      </div>
+      <p class="guide-intro">Pick one of the four extreme pairs below to compare how different neighborhoods sound.</p>
+      <div id="guide-list" class="guide-list"></div>
+      <div id="guide-note-box" class="guide-note-box" hidden>
+        <p id="guide-note-text"></p>
+        <p class="guide-hint">Click Listen on either bar below—or click both to hear them layered together.</p>
+      </div>
+    </aside>
+
+    <svg id="entry-map"></svg>
+  </div>
+
+  <!-- Bottom Spectrum Dock -->
+  <div id="entry-dock" aria-label="Live acoustic spectrum">
+    <!-- Single Bar (Hover / Play All / Idle) -->
+    <div id="dock-single">
+      <div class="dock-head">
+        <span id="dock-title" class="dock-title">Hover a camera icon to preview</span>
+        <span id="dock-counts" class="dock-counts">19 cameras</span>
+      </div>
+      <canvas id="entry-visualizer" aria-label="Entry map live frequency spectrum"></canvas>
+    </div>
+
+    <!-- Side-by-Side Compare Bars (No A/B badges, no Open Plate links, dual Listen) -->
+    <div id="dock-compare" hidden>
+      <div class="cmp-panel" id="cmp-panel-0">
+        <div class="cmp-top">
+          <div class="cmp-meta">
+            <span class="cmp-name is-empty" id="cmp-name-0">Click a camera on the map</span>
+            <span class="cmp-sub" id="cmp-sub-0">—</span>
+          </div>
+          <div class="cmp-actions">
+            <button type="button" class="cmp-listen" id="cmp-listen-0" aria-pressed="false" disabled>Listen</button>
+            <button type="button" class="cmp-clear" id="cmp-clear-0" aria-label="Unselect first camera" title="Unselect" disabled>×</button>
+          </div>
+        </div>
+        <canvas class="cmp-canvas" id="cmp-canvas-0" aria-label="First comparison spectrum"></canvas>
+      </div>
+
+      <div class="cmp-panel" id="cmp-panel-1">
+        <div class="cmp-top">
+          <div class="cmp-meta">
+            <span class="cmp-name is-empty" id="cmp-name-1">Click a camera on the map</span>
+            <span class="cmp-sub" id="cmp-sub-1">—</span>
+          </div>
+          <div class="cmp-actions">
+            <button type="button" class="cmp-listen" id="cmp-listen-1" aria-pressed="false" disabled>Listen</button>
+            <button type="button" class="cmp-clear" id="cmp-clear-1" aria-label="Unselect second camera" title="Unselect" disabled>×</button>
+          </div>
+        </div>
+        <canvas class="cmp-canvas" id="cmp-canvas-1" aria-label="Second comparison spectrum"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INTERFACE #2: Camera Detail View (no dates, no Plate labels, no red dot) -->
+<div id="plate-view" hidden>
+  <div id="status-line">
+    <span id="status-text" aria-live="polite"></span>
+  </div>
+
+  <main id="atlas">
+    <nav id="location-panel" aria-label="Camera locations">
+      <button id="back-to-map" class="pill" type="button">← Map</button>
+      <h2>Atlas</h2>
+      <svg id="atlas-map" viewBox="0 0 250 290" role="img" aria-label="Manhattan and Queens camera locations"></svg>
+      <ol id="location-list"></ol>
+    </nav>
+
+    <section id="frame-panel" aria-label="Surveillance frame">
+      <div id="frame-header">
+        <h2 id="frame-title"></h2>
+        <span id="frame-hood"></span>
+      </div>
+      <figure id="frame-box">
+        <img id="frame-image" alt="" hidden>
+        <div id="frame-placeholder">[ camera snapshot ]<br><span id="frame-placeholder-label"></span></div>
+      </figure>
+      <p id="field-note"></p>
+    </section>
+
+    <section id="mixer-panel" aria-label="Legend and mixer">
+      <div class="legend-header">
+        <h2>Legend</h2>
+        <span id="mix-status"></span>
+      </div>
+      <ul id="legend"></ul>
+      <button id="solo-pedestrians" class="pill" type="button" aria-pressed="false">Solo pedestrians</button>
+    </section>
+  </main>
+
+  <section id="transport" aria-label="Audio controls">
+    <button id="play-toggle" class="pill" type="button" aria-pressed="false">Play audio</button>
+    <div id="spectrum">
+      <canvas id="visualizer" aria-label="Live frequency spectrum"></canvas>
+      <div id="engine-status"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   1. CONTENT (19 Curated Cameras, North to South — Zero Dates/Timestamps)
+   ===================================================================== */
+const CATEGORIES = [
+  // Ranges below are the frequencies the synth actually plays (see TRUCK voicings, CAR_NOTES, BIKE_NOTES, PED_NOTES)
+  // so the spectrum bands line up with what you hear: trucks 37-147 Hz, cars 147-330 Hz, bikes 440-784 Hz, peds 1175-2093 Hz.
+  { id: "trucks",      short: "TRUCKS", name: "Trucks / Buses",  weight: "Heavy low bass",            range: [32, 138],    baseGain: 1.0 },
+  { id: "cars",        short: "CARS",   name: "Cars / Cabs",     weight: "Dense mid-range",           range: [140, 360],   baseGain: 0.7 },
+  { id: "bikes",       short: "BIKES",  name: "Bikes / E-Bikes", weight: "Sharp upper-mid",           range: [400, 860],   baseGain: 0.45 },
+  { id: "pedestrians", short: "PEDS",   name: "Pedestrians",     weight: "Faint, fragile high notes", range: [1100, 2300], baseGain: 0.12 }
+];
+
+const CAMERAS = [
+  {
+    id: "stnicholas-181", name: "St Nicholas Ave @ 181 St", lat: 40.8492, lon: -73.9344,
+    hood: "Washington Heights", short: "St Nicholas @ 181", side: -1, area: [170, 190, -2, 3],
+    image: "images/stnicholas-181.png", counts: { trucks: 2, cars: 14, bikes: 0, pedestrians: 16 },
+    note: "A lively uptown commercial strip lined with shops and buses in Washington Heights. Steady car traffic and two buses build a thick low-to-middle hum that sits heavily over the high notes of people walking along the storefronts."
+  },
+  {
+    id: "broadway-145", name: "Broadway @ 145 St", lat: 40.8266, lon: -73.9504,
+    hood: "Hamilton Heights", short: "Broadway @ 145", side: -1, area: [135, 155, -2, 1.2],
+    image: "images/broadway-145.png", counts: { trucks: 0, cars: 7, bikes: 0, pedestrians: 11 },
+    note: "A wide residential intersection in Hamilton Heights with steady local foot traffic and lighter vehicle flow. With no trucks or buses in frame, the deep bass disappears and leaves a moderate middle hum topped with soft high notes."
+  },
+  {
+    id: "stnicholas-125", name: "St Nicholas Ave @ 125 St", lat: 40.8106, lon: -73.9525,
+    hood: "Harlem", short: "St Nicholas @ 125", side: -1, area: [115, 135, -1, 2],
+    image: "images/stnicholas-125.png", counts: { trucks: 1, cars: 5, bikes: 0, pedestrians: 9 },
+    note: "A major Harlem transit corridor near 125th Street where bus lanes cross neighborhood sidewalks. A single bus adds a gentle low floor under sparse car tones, giving the pedestrians' quiet high notes a bit more breathing room."
+  },
+  {
+    id: "cpw-110", name: "CPW @ 110 St", lat: 40.8006, lon: -73.9581,
+    hood: "Morningside / Harlem", short: "CPW @ 110", side: -1, area: [106, 114, -1, 0.7],
+    image: "images/cpw-110.png", counts: { trucks: 0, cars: 4, bikes: 1, pedestrians: 5 },
+    note: "The open traffic circle at the northern corner of Central Park, noticeably calmer than Midtown. With zero trucks and just a few cars, the sound stays thin and airy with almost no low rumble."
+  },
+  {
+    id: "amsterdam-72", name: "Amsterdam @ 72 St", lat: 40.7785, lon: -73.9818,
+    hood: "Upper West Side", short: "Amsterdam @ 72", side: -1, area: [68, 79, -1, 0.52],
+    image: "images/amsterdam-72.png", counts: { trucks: 0, cars: 12, bikes: 2, pedestrians: 26 },
+    note: "A busy Upper West Side subway hub known for constant neighborhood foot traffic alongside steady avenue cars. No heavy trucks keep the bottom clean, while a full mid-range car layer competes with dozens of high pedestrian notes."
+  },
+  {
+    id: "cpark-72-post37", name: "Central Park @ 72nd St Post 37", lat: 40.7752, lon: -73.9715,
+    hood: "Central Park", short: "72 St · Post 37", side: 1, area: "park",
+    image: "images/cpark-sat-pm.png", counts: { trucks: 0, cars: 0, bikes: 4, pedestrians: 30 },
+    note: "A car-free loop inside Central Park built as an escape from the city grid. With zero trucks and zero cars, all low rumble vanishes—leaving only light bike tones and a clear, delicate cloud of high notes from walkers and runners."
+  },
+  {
+    id: "2ave-74", name: "2 Ave @ 74 St", lat: 40.7700, lon: -73.9565,
+    hood: "Upper East Side", short: "2 Ave @ 74", side: 1, area: [68, 79, 1.36, 4],
+    image: "images/2ave-74.png", counts: { trucks: 1, cars: 9, bikes: 2, pedestrians: 14 },
+    note: "A classic Upper East Side residential avenue lined with corner shops and steady northbound traffic. One delivery truck anchors the bottom while a medium layer of cars softens the high notes from people on the sidewalks."
+  },
+  {
+    id: "11ave-49", name: "11 Ave @ W 49 St", lat: 40.7653, lon: -73.9952,
+    hood: "Hell's Kitchen", short: "11 Ave @ W 49", side: -1, area: [44, 56, -2, 0.52],
+    image: "images/11ave-sat-pm.png", counts: { trucks: 1, cars: 10, bikes: 0, pedestrians: 0 },
+    note: "The western edge of Hell's Kitchen near the West Side Highway, built mostly for passing vehicles. With zero pedestrians and zero bikes, there are no high notes at all—only a steady low-and-middle hum of engines."
+  },
+  {
+    id: "5ave-58", name: "5 Ave @ E 58 St", lat: 40.7636, lon: -73.9733,
+    hood: "Plaza District", short: "5 Ave @ E 58", side: 1, area: [55, 59, 1.08, 1.6],
+    image: "images/5ave-58.png", counts: { trucks: 2, cars: 15, bikes: 1, pedestrians: 45 },
+    note: "One of Midtown's most crowded shopping corridors near Central Park South. Even with 45 pedestrians packing the crosswalks, heavy buses and dense Fifth Avenue traffic create a deep, loud blanket that buries their high notes."
+  },
+  {
+    id: "8ave-49", name: "8 Ave @ 49 St", lat: 40.7608, lon: -73.9864,
+    hood: "Theater District", short: "8 Ave @ 49", side: -1, area: [42, 54, 0.52, 1.08],
+    image: "images/8ave-sat-pm.png", counts: { trucks: 2, cars: 5, bikes: 3, pedestrians: 4 },
+    note: "A Theater District avenue where Broadway foot traffic meets heavy Midtown vehicles. Two trucks create a deep bass floor and cyclists add bright upper-middle shimmer, easily overpowering the handful of pedestrians."
+  },
+  {
+    id: "rockefeller-48", name: "Rockefeller Plz @ 48 St", lat: 40.7580, lon: -73.9788,
+    hood: "Rockefeller Center", short: "Rockefeller @ 48", side: 1, area: [47, 50, 1.08, 1.36],
+    image: "images/rockefeller-48.png", counts: { trucks: 0, cars: 0, bikes: 0, pedestrians: 95 },
+    note: "Rockefeller Center during the holiday season, completely closed to cars and packed with people gathering under the Christmas tree. Because foot traffic dominates entirely, there is no bass at all—just a bright, shimmering chorus of high notes."
+  },
+  {
+    id: "madison-49", name: "Madison Ave @ 49 St", lat: 40.7575, lon: -73.9757,
+    hood: "Midtown East", short: "Madison @ 49", side: 1, area: [40, 55, 1.36, 4],
+    image: "images/madison-sat-pm.png", counts: { trucks: 3, cars: 7, bikes: 1, pedestrians: 9 },
+    note: "An East Midtown office canyon known for heavy commercial traffic and buses. Three large trucks produce the deepest, heaviest bass in the atlas, drowning out the nine pedestrians walking along the edges of the frame."
+  },
+  {
+    id: "northern-honeywell", name: "Northern Blvd @ Honeywell Bridge", lat: 40.7524, lon: -73.9265,
+    hood: "Sunnyside, Queens", short: "Northern Blvd", side: 1, queens: true,
+    image: "images/northern-honeywell.png", counts: { trucks: 0, cars: 5, bikes: 0, pedestrians: 1 },
+    note: "A wide industrial bridge corridor in Queens that is far less dense than Midtown Manhattan just across the river. With no trucks and only one person visible, the sound drops to a very quiet, hollow hum."
+  },
+  {
+    id: "jackson-11", name: "Jackson Ave @ 11 St", lat: 40.7443, lon: -73.9522,
+    hood: "Long Island City", short: "Jackson @ 11 St", side: 1, queens: true,
+    image: "images/jackson-11.png", counts: { trucks: 0, cars: 7, bikes: 0, pedestrians: 4 },
+    note: "A residential and transit corridor in Long Island City, Queens, with noticeably lighter activity than Manhattan. A mild middle hum from passing cars dominates, with no deep truck bass and only faint hints of pedestrians."
+  },
+  {
+    id: "8ave-14", name: "8 Ave @ 14 St", lat: 40.7399, lon: -74.0021,
+    hood: "Chelsea", short: "8 Ave @ 14 St", side: -1, area: [12, 20, 0.3, 0.9],
+    image: "images/8ave-14.png", counts: { trucks: 2, cars: 8, bikes: 1, pedestrians: 12 },
+    note: "A busy Chelsea corner where 14th Street meets Eighth Avenue's shops and transit lines. Buses and steady cars build a full low-and-mid rumble that sits firmly on top of the sidewalk crowd's high notes."
+  },
+  {
+    id: "6ave-houston", name: "6 Ave @ West Houston St", lat: 40.7285, lon: -74.0005,
+    hood: "Greenwich Village", short: "6 Ave @ Houston", side: -1, area: [-2, 10, 0.6, 1.4],
+    image: "images/6ave-houston.png", counts: { trucks: 1, cars: 20, bikes: 2, pedestrians: 10 },
+    note: "A major northbound bottleneck in Greenwich Village known for backed-up avenue traffic. Twenty cars create a dense, loud wall of mid-range noise that completely swallows the quiet high notes of neighborhood walkers."
+  },
+  {
+    id: "allan-houston", name: "Allen St @ Houston St", lat: 40.7224, lon: -73.9889,
+    hood: "Lower East Side", short: "Allen @ Houston", side: 1, area: [-9, 4, 1.5, 4],
+    image: "images/allen-houston.png", counts: { trucks: 1, cars: 13, bikes: 2, pedestrians: 14 },
+    note: "A wide Lower East Side boulevard connecting Midtown traffic down toward the bridges. A steady stream of cars fills out the middle register while a single truck adds low weight over the pedestrians and cyclists."
+  },
+  {
+    id: "baxter-canal", name: "Baxter St @ Canal St", lat: 40.7176, lon: -73.9994,
+    hood: "Chinatown", short: "Baxter @ Canal", side: 1, area: [-16, -6, 1.2, 2.8],
+    image: "images/baxter-canal.png", counts: { trucks: 2, cars: 18, bikes: 2, pedestrians: 48 },
+    note: "One of the busiest streets in Chinatown, famous for bumper-to-bumper bridge traffic right beside packed sidewalks. Every layer hits at once—deep bus bass, a thick wall of cars, and a dense crowd of high notes struggling to cut through."
+  },
+  {
+    id: "broadway-battery", name: "Broadway @ Battery Pl", lat: 40.7046, lon: -74.0137,
+    hood: "Financial District", short: "Broadway @ Battery", side: -1, area: [-26, -15, 0.5, 2.5],
+    image: "images/broadway-battery.png", counts: { trucks: 2, cars: 4, bikes: 1, pedestrians: 6 },
+    note: "The southern tip of Manhattan in the Financial District, much quieter on weekends than during weekday rush hour. Two buses create a noticeable deep bass, while light car traffic leaves the middle register relatively open."
+  }
+];
+
+const GUIDE_PAIRS = [
+  {
+    title: "Hell's Kitchen vs. Rockefeller Center",
+    sub: "All Engines vs. All People",
+    ids: ["11ave-49", "rockefeller-48"],
+    note: "11th Avenue is built for highway traffic and has zero people walking in the frame, so you only hear a low-to-middle engine hum with no high notes at all. Rockefeller Center during the holidays is the exact opposite—closed to cars and packed with people under the tree, so all the deep rumble vanishes and only bright, shimmering high notes remain."
+  },
+  {
+    title: "Midtown Shopping vs. Quiet Queens",
+    sub: "Peak Manhattan Density vs. Outer-Borough Calm",
+    ids: ["5ave-58", "northern-honeywell"],
+    note: "Fifth Avenue is packed with buses, cars, and 45 shoppers all at once, making a loud, full sound where deep traffic rumble buries the crowd's high notes. Just across the East River in Queens, Northern Boulevard is wide and nearly empty—the volume drops way down to a thin, quiet hum with no bass and barely a single high note."
+  },
+  {
+    title: "Midtown East Trucks vs. Central Park",
+    sub: "Heaviest Bass vs. Car-Free Escape",
+    ids: ["madison-49", "cpark-72-post37"],
+    note: "Madison Avenue has three large trucks, creating the deepest, heaviest bass rumble in the atlas—it easily overpowers the nine people on the sidewalk. Move a mile north into Central Park and the entire bottom drops out, leaving light bike notes and a soft, airy sparkle from dozens of runners and walkers."
+  },
+  {
+    title: "Chinatown Rush vs. Upper Harlem",
+    sub: "Every Layer at Once vs. Open Space",
+    ids: ["baxter-canal", "cpw-110"],
+    note: "Canal Street in Chinatown stacks every sound layer on top of each other—deep bus bass, a thick wall of 18 cars, and 48 pedestrians fighting to be heard. Up at 110th Street by the top of Central Park, the sound opens up and breathes, with zero truck bass and just a soft, sparse hum."
+  }
+];
+
+/* =====================================================================
+   2. STRATIFIED PROFILES & LIVING CHORD AUDIO ENGINE
+   ===================================================================== */
+function getCategoryProfile(id, count) {
+  const n = Math.max(0, Math.floor(count || 0));
+  if (n === 0) return { mult: 0, cutoff: 0, visual: 0 };
+
+  if (id === "trucks") {
+    if (n === 1) return { mult: 0.55, cutoff: 200, visual: 0.38 };
+    if (n === 2) return { mult: 0.95, cutoff: 275, visual: 0.70 };
+    return { mult: 1.42, cutoff: 360, visual: 1.00 };
+  }
+  if (id === "cars") {
+    if (n <= 5)  return { mult: 0.42, cutoff: 420,  visual: 0.24 };
+    if (n <= 11) return { mult: 0.85, cutoff: 640,  visual: 0.52 };
+    if (n <= 17) return { mult: 1.28, cutoff: 880,  visual: 0.78 };
+    return { mult: 1.65, cutoff: 1120, visual: 1.00 };
+  }
+  if (id === "bikes") {
+    if (n <= 2) return { mult: 0.55, cutoff: 2400, visual: 0.48 };
+    return { mult: 1.10, cutoff: 2800, visual: 0.92 };
+  }
+  if (id === "pedestrians") {
+    const visual = Math.min(1, 0.14 + Math.sqrt(n / 95) * 0.86);
+    return { mult: 1.0, cutoff: 5200, visual };
+  }
+  return { mult: 0, cutoff: 0, visual: 0 };
+}
+
+window.AtlasAudio = (() => {
+  const MASTER_LEVEL = 0.26; // Fixed master bus — no compressor or auto-gain on single-plate playback
+  const TRACK_RAMP   = 0.16;
+  const CROSSFADE    = 0.22;
+  const STOP_FADE    = 0.18;
+
+  const CAR_NOTES  = [146.83, 174.61, 220.00, 261.63, 329.63];      // D3, F3, A3, C4, E4
+  const BIKE_NOTES = [440.00, 523.25, 659.25, 783.99];              // A4, C5, E5, G5
+  const PED_NOTES  = [1174.66, 1318.51, 1396.91, 1760.00, 2093.00]; // D6, E6, F6, A6, C7
+
+  let ctx = null, mainMaster = null, mainAnalyser = null;
+  let convolver = null;
+  let activeGroup = null, activeKey = null;
+  let mode = "idle"; // "idle" | "plate" | "preview" | "all"
+
+  // Independent dual compare buses so both compare slots can play simultaneously
+  const compareSlots = [
+    { group: null, bus: null, analyser: null, active: false },
+    { group: null, bus: null, analyser: null, active: false }
+  ];
+
+  function createWarmRoomImpulse(audioCtx, duration = 2.2, decay = 2.7) {
+    const rate = audioCtx.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = audioCtx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const out = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const env = Math.pow(1 - i / length, decay);
+        lp = lp * 0.80 + (Math.random() * 2 - 1) * 0.20;
+        out[i] = lp * env;
+      }
+    }
+    return impulse;
+  }
+
+  function makeSoftClipCurve(amount = 1.45) {
+    const n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+    }
+    return curve;
+  }
+
+  function ensureContext() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+
+      convolver = ctx.createConvolver();
+      convolver.buffer = createWarmRoomImpulse(ctx, 2.2, 2.7);
+      const wetOut = ctx.createGain();
+      wetOut.gain.setValueAtTime(0.20, ctx.currentTime);
+      convolver.connect(wetOut);
+      wetOut.connect(ctx.destination);
+
+      // Main bus (hover, plate, play all)
+      mainMaster = ctx.createGain();
+      mainMaster.gain.setValueAtTime(0, ctx.currentTime);
+      mainAnalyser = ctx.createAnalyser();
+      mainAnalyser.fftSize = 2048;
+      mainAnalyser.smoothingTimeConstant = 0.80;
+
+      const mainDry = ctx.createGain();
+      mainDry.gain.setValueAtTime(0.80, ctx.currentTime);
+      mainMaster.connect(mainDry);
+      mainMaster.connect(convolver);
+      mainDry.connect(mainAnalyser);
+      mainAnalyser.connect(ctx.destination);
+
+      // Dual independent Compare buses
+      compareSlots.forEach(slot => {
+        slot.bus = ctx.createGain();
+        slot.bus.gain.setValueAtTime(MASTER_LEVEL, ctx.currentTime);
+        slot.analyser = ctx.createAnalyser();
+        slot.analyser.fftSize = 2048;
+        slot.analyser.smoothingTimeConstant = 0.80;
+
+        const dry = ctx.createGain();
+        dry.gain.setValueAtTime(0.80, ctx.currentTime);
+        slot.bus.connect(dry);
+        slot.bus.connect(convolver);
+        dry.connect(slot.analyser);
+        slot.analyser.connect(ctx.destination);
+      });
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  }
+
+  function rampParam(param, target, duration) {
+    const now = ctx.currentTime;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(target, now + duration);
+  }
+
+  function releaseGroup(group, fadeSec = CROSSFADE) {
+    if (!group || !ctx) return;
+    const now = ctx.currentTime;
+    try {
+      group.groupGain.gain.cancelScheduledValues(now);
+      group.groupGain.gain.setValueAtTime(group.groupGain.gain.value, now);
+      group.groupGain.gain.linearRampToValueAtTime(0, now + fadeSec);
+    } catch (e) {}
+    const stopAt = now + fadeSec + 0.04;
+    group.oscs.forEach(osc => { try { osc.stop(stopAt); } catch (e) {} });
+    setTimeout(() => {
+      group.oscs.forEach(osc => { try { osc.disconnect(); } catch (e) {} });
+      group.nodes.forEach(node => { try { node.disconnect(); } catch (e) {} });
+      try { group.groupGain.disconnect(); } catch (e) {}
+    }, Math.ceil((fadeSec + 0.12) * 1000));
+  }
+
+  function addBreathing(vGain, baseVol, index, now, oscs, nodes) {
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(0.08 + ((index * 37) % 11) * 0.01, now);
+    lfoGain.gain.setValueAtTime(baseVol * 0.15, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(vGain.gain);
+    lfo.start(now);
+    oscs.push(lfo);
+    nodes.push(lfoGain);
+  }
+
+  function spawnGroup(state, targetNode, useSoftLimiter = false) {
+    const now = ctx.currentTime;
+    const groupGain = ctx.createGain();
+    groupGain.gain.setValueAtTime(0, now);
+
+    const oscs = [];
+    const nodes = [];
+    let destination = groupGain;
+
+    if (useSoftLimiter) {
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeSoftClipCurve(1.45);
+      shaper.oversample = "2x";
+      shaper.connect(groupGain);
+      nodes.push(shaper);
+      destination = shaper;
+    }
+    groupGain.connect(targetNode);
+
+    const trackBuses = {};
+
+    Object.entries(state.tracks).forEach(([id, track]) => {
+      const count = Math.max(0, Math.floor(track.count || 0));
+      const prof = getCategoryProfile(id, count);
+
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(track.audible ? 1 : 0, now);
+      bus.connect(destination);
+      trackBuses[id] = bus;
+      nodes.push(bus);
+
+      if (count === 0) return;
+
+      if (id === "trucks") {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(prof.cutoff, now);
+        filter.Q.setValueAtTime(0.8, now);
+        filter.connect(bus);
+        nodes.push(filter);
+
+        // Stratified warm bass voicings: 1 = D2, 2 = D2+A1, 3+ = D2+A1+D1 + warm octave resonance
+        const voices = count === 1
+          ? [[73.42, "triangle", 0.22], [73.42, "sine", 0.14]]
+          : count === 2
+            ? [[73.42, "triangle", 0.20], [55.00, "triangle", 0.18], [110.00, "sine", 0.10]]
+            : [[73.42, "triangle", 0.20], [55.00, "triangle", 0.18], [36.71, "sine", 0.18], [110.00, "sine", 0.12], [146.83, "sine", 0.10]];
+
+        voices.forEach(([freq, type, baseVol], idx) => {
+          const vol = baseVol * prof.mult;
+          const vGain = ctx.createGain();
+          vGain.gain.setValueAtTime(vol, now);
+          const osc = ctx.createOscillator();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime(((idx % 3) - 1) * 1.8, now);
+          osc.connect(vGain);
+          vGain.connect(filter);
+          osc.start(now);
+          oscs.push(osc);
+          nodes.push(vGain);
+          addBreathing(vGain, vol, idx, now, oscs, nodes);
+        });
+      } else if (id === "cars") {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(prof.cutoff, now);
+        filter.Q.setValueAtTime(0.7, now);
+        filter.connect(bus);
+        nodes.push(filter);
+
+        const voiceCount = Math.min(count, 10);
+        const perVoice = (0.14 / Math.sqrt(voiceCount)) * prof.mult;
+        for (let i = 0; i < voiceCount; i++) {
+          const freq = CAR_NOTES[i % CAR_NOTES.length];
+          const vGain = ctx.createGain();
+          vGain.gain.setValueAtTime(perVoice, now);
+          const osc = ctx.createOscillator();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime(((i % 5) - 2) * 2.2, now);
+          osc.connect(vGain);
+          vGain.connect(filter);
+          osc.start(now);
+          oscs.push(osc);
+          nodes.push(vGain);
+          addBreathing(vGain, perVoice, i + 4, now, oscs, nodes);
+        }
+      } else if (id === "bikes") {
+        const voiceCount = Math.min(count, 6);
+        const perVoice = (0.09 / Math.sqrt(voiceCount)) * prof.mult;
+        for (let i = 0; i < voiceCount; i++) {
+          const freq = BIKE_NOTES[i % BIKE_NOTES.length];
+          const osc = ctx.createOscillator();
+          osc.type = i % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+
+          const vib = ctx.createOscillator();
+          const vibGain = ctx.createGain();
+          vib.type = "sine";
+          vib.frequency.setValueAtTime(3.2 + (i % 3) * 0.4, now);
+          vibGain.gain.setValueAtTime(2.3, now);
+          vib.connect(vibGain);
+          vibGain.connect(osc.frequency);
+
+          const vGain = ctx.createGain();
+          vGain.gain.setValueAtTime(perVoice, now);
+          osc.connect(vGain);
+          vGain.connect(bus);
+          osc.start(now);
+          vib.start(now);
+          oscs.push(osc, vib);
+          nodes.push(vibGain, vGain);
+          addBreathing(vGain, perVoice, i + 9, now, oscs, nodes);
+        }
+      } else if (id === "pedestrians") {
+        // Strictly fixed per-voice fragile high sine tones (never boosted on Solo)
+        const voiceCount = Math.min(count, 24);
+        const scale = count > 24 ? Math.sqrt(count / 24) : 1;
+        const perVoice = 0.0085 * scale;
+        for (let i = 0; i < voiceCount; i++) {
+          const freq = PED_NOTES[i % PED_NOTES.length];
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime(((i % 7) - 3) * 1.9, now);
+
+          const vGain = ctx.createGain();
+          vGain.gain.setValueAtTime(perVoice, now);
+          osc.connect(vGain);
+          vGain.connect(bus);
+          osc.start(now);
+          oscs.push(osc);
+          nodes.push(vGain);
+          addBreathing(vGain, perVoice, i + 15, now, oscs, nodes);
+        }
+      }
+    });
+
+    rampParam(groupGain.gain, 1, CROSSFADE);
+    return { groupGain, trackBuses, oscs, nodes };
+  }
+
+  function applyAudibility(state) {
+    if (!activeGroup || !ctx) return;
+    Object.entries(state.tracks).forEach(([id, track]) => {
+      const bus = activeGroup.trackBuses[id];
+      if (bus) rampParam(bus.gain, track.audible ? 1 : 0, TRACK_RAMP);
+    });
+  }
+
+  function startMain(state, nextMode, useSoftLimiter = false, keyOverride = null) {
+    try {
+      ensureContext();
+      mode = nextMode;
+      if (activeGroup) {
+        releaseGroup(activeGroup, 0.16);
+        activeGroup = null;
+      }
+      activeKey = keyOverride || state.cameraId;
+      activeGroup = spawnGroup(state, mainMaster, useSoftLimiter);
+      rampParam(mainMaster.gain, useSoftLimiter ? MASTER_LEVEL * 1.05 : MASTER_LEVEL, TRACK_RAMP);
+    } catch (e) {}
+  }
+
+  return {
+    connected: true,
+    unlock() { try { ensureContext(); } catch (e) {} },
+    play(state) { startMain(state, "plate", false); },
+    preview(state) { if (state) startMain(state, "preview", false); },
+    playAll(cameras) {
+      const totals = { trucks: 0, cars: 0, bikes: 0, pedestrians: 0 };
+      cameras.forEach(c => CATEGORIES.forEach(k => totals[k.id] += (c.counts[k.id] || 0)));
+      const aggState = {
+        cameraId: "all-19",
+        tracks: {
+          trucks:      { count: 3, audible: true },
+          cars:        { count: 20, audible: true },
+          bikes:       { count: 4, audible: true },
+          pedestrians: { count: 95, audible: true }
+        }
+      };
+      startMain(aggState, "all", true, "all-19");
+    },
+    stopPreview() { if (mode === "preview") this.stop(); },
+    stop() {
+      mode = "idle";
+      if (!ctx) return;
+      rampParam(mainMaster.gain, 0, STOP_FADE);
+      if (activeGroup) {
+        releaseGroup(activeGroup, STOP_FADE);
+        activeGroup = null;
+      }
+      activeKey = null;
+    },
+    update(state) {
+      if (mode !== "plate" || !ctx) return;
+      if (state.cameraId !== activeKey) {
+        if (activeGroup) releaseGroup(activeGroup, CROSSFADE);
+        activeKey = state.cameraId;
+        activeGroup = spawnGroup(state, mainMaster, false);
+      } else {
+        applyAudibility(state);
+      }
+    },
+    setCompareSlot(slotIndex, stateOrNull) {
+      try {
+        ensureContext();
+        const slot = compareSlots[slotIndex];
+        if (!slot) return;
+        if (slot.group) {
+          releaseGroup(slot.group, STOP_FADE);
+          slot.group = null;
+        }
+        if (stateOrNull) {
+          slot.active = true;
+          slot.group = spawnGroup(stateOrNull, slot.bus, false);
+        } else {
+          slot.active = false;
+        }
+      } catch (e) {}
+    },
+    stopAllCompare() {
+      [0, 1].forEach(i => this.setCompareSlot(i, null));
+    },
+    getCompareAnalyser(slotIndex) {
+      return compareSlots[slotIndex]?.active ? compareSlots[slotIndex].analyser : null;
+    },
+    getAnalyser() { return mainAnalyser; },
+    isAnyActive() {
+      return mode !== "idle" || compareSlots[0].active || compareSlots[1].active;
+    }
+  };
+})();
+
+/* =====================================================================
+   3. INTERFACE STATE & HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const ui = {
+  view: "map", cam: 0, playing: false,
+  muted: new Set(), soloed: new Set(), beforePedSolo: null,
+  playAll: false, compareMode: false, guideOpen: false, activeGuide: null,
+  compareSlots: [null, null], comparePlaying: [false, false], hoveredCam: null
+};
+
+const isAudible = id => !ui.muted.has(id) && (ui.soloed.size === 0 || ui.soloed.has(id));
+const pad2 = n => String(n + 1).padStart(2, "0");
+const formatCounts = c => `${c.counts.trucks}T · ${c.counts.cars}C · ${c.counts.bikes}B · ${c.counts.pedestrians}P`;
+
+function getState() {
+  const c = CAMERAS[ui.cam], tracks = {};
+  CATEGORIES.forEach(k => tracks[k.id] = {
+    count: c.counts[k.id] || 0, muted: ui.muted.has(k.id), soloed: ui.soloed.has(k.id),
+    audible: isAudible(k.id), range: [...k.range], baseGain: k.baseGain
+  });
+  return { view: ui.view, neighborhood: c.hood, cameraId: c.id, cameraName: c.name, playing: ui.playing, tracks };
+}
+
+function stateForCamera(i) {
+  const c = CAMERAS[i], tracks = {};
+  CATEGORIES.forEach(k => tracks[k.id] = {
+    count: c.counts[k.id] || 0, muted: false, soloed: false,
+    audible: true, range: [...k.range], baseGain: k.baseGain
+  });
+  return { view: "map", neighborhood: c.hood, cameraId: c.id, cameraName: c.name, playing: false, tracks };
+}
+window.AtlasUI = { getState, open: i => openPlate(i), close: () => closePlate() };
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => k.startsWith("on") ? n[k] = v : n.setAttribute(k, v));
+  n.append(...kids);
+  return n;
+}
+function svg(tag, attrs, text) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+  if (text) n.textContent = text;
+  return n;
+}
+
+/* ---------- Full Authentic Manhattan Coastline (up to Inwood 40.878° N) + Queens ---------- */
+const SHORE = [
+  [40.7005,-74.0160],[40.7033,-74.0175],[40.7094,-74.0180],[40.7180,-74.0160],[40.7260,-74.0125],
+  [40.7290,-74.0113],[40.7390,-74.0105],[40.7425,-74.0095],[40.7497,-74.0090],[40.7575,-74.0050],
+  [40.7630,-74.0012],[40.7715,-73.9950],[40.7790,-73.9893],[40.7850,-73.9852],[40.7970,-73.9772],
+  [40.8080,-73.9692],[40.8180,-73.9612],[40.8270,-73.9542],[40.8340,-73.9505],[40.8400,-73.9472],
+  [40.8505,-73.9475],[40.8540,-73.9440],[40.8600,-73.9392],[40.8680,-73.9338],[40.8722,-73.9292],
+  [40.8782,-73.9268],[40.8775,-73.9225],[40.8735,-73.9190],[40.8742,-73.9135],[40.8718,-73.9108],
+  [40.8690,-73.9150],[40.8620,-73.9185],[40.8550,-73.9228],[40.8450,-73.9290],[40.8350,-73.9348],
+  [40.8230,-73.9340],[40.8130,-73.9338],[40.8080,-73.9322],[40.8040,-73.9295],[40.8000,-73.9290],
+  [40.7940,-73.9355],[40.7850,-73.9405],[40.7780,-73.9420],[40.7760,-73.9425],[40.7710,-73.9482],
+  [40.7620,-73.9542],[40.7550,-73.9610],[40.7480,-73.9675],[40.7430,-73.9712],[40.7390,-73.9718],
+  [40.7355,-73.9743],[40.7290,-73.9716],[40.7225,-73.9730],[40.7140,-73.9752],[40.7105,-73.9785],
+  [40.7097,-73.9870],[40.7087,-73.9972],[40.7062,-74.0030],[40.7030,-74.0102],[40.7010,-74.0125]
+];
+const QUEENS_SHORE = [[40.768,-73.938],[40.761,-73.944],[40.754,-73.951],[40.748,-73.958],[40.742,-73.960],[40.736,-73.958],[40.728,-73.961]];
+const PARK = [[40.7644,-73.9730],[40.7681,-73.9819],[40.8006,-73.9581],[40.7969,-73.9493]];
+const RESERVOIR = [[40.7826,-73.9650],[40.7842,-73.9668],[40.7868,-73.9655],[40.7888,-73.9625],[40.7877,-73.9598],[40.7852,-73.9592],[40.7834,-73.9618]];
+const LABELS = [
+  ["Washington|Heights",40.8460,-73.9383],["Hamilton|Heights",40.8262,-73.9475],["Harlem",40.8120,-73.9465],
+  ["Upper|West Side",40.7885,-73.9757],["Upper|East Side",40.7790,-73.9515],["Midtown",40.7515,-73.9860],
+  ["Chelsea",40.7455,-74.0015],["Gramercy",40.7360,-73.9845],["West|Village",40.7335,-74.0045],
+  ["East|Village",40.7270,-73.9800],["SoHo",40.7232,-74.0015],["Lower|East Side",40.7155,-73.9845],
+  ["Tribeca",40.7172,-74.0092],["Financial|District",40.7072,-74.0100]
+];
+
+const A = 29 * Math.PI / 180;
+function uv(lat, lon) {
+  const x = (lon + 73.98) * 84.3, y = (lat - 40.78) * 111;
+  return [x * Math.cos(A) - y * Math.sin(A), x * Math.sin(A) + y * Math.cos(A)];
+}
+const stV = s => -2.08 + (s - 49) * 0.083;
+// Gentle vertical compression above ~74th St so Midtown/Downtown/Queens breathe while Manhattan stays authentic
+const warpV = v => (v > 0 ? v * 0.58 : v);
+
+const CROSS = [[181,-3,3],[155,-3,3],[125,-3,.5],[110,-3,.5],[110,1.36,4],[96,1.36,4],[96,-3,.5],[59,-3,.5],[59,1.36,4],[34,-3,4],[14,-3,4],[0,-3,4],[-9,-3,4],[-18,-3,4]];
+const ALONG = [[.52,34,59],[1.36,14,59],[1.36,96,142],[1.5,-18,14]];
+
+const poly = (pts, P) => "M" + pts.map(p => P(uv(...p)).map(n => n.toFixed(1)).join(" ")).join("L") + "Z";
+const openPath = (pts, P) => "M" + pts.map(p => P(uv(...p)).map(n => n.toFixed(1)).join(" ")).join("L");
+
+function drawIsland(root, P, prefix) {
+  const clip = svg("clipPath", { id: prefix + "-clip" });
+  clip.append(svg("path", { d: poly(SHORE, P) }));
+  root.append(clip);
+  const inside = svg("g", { "clip-path": `url(#${prefix}-clip)` });
+  CAMERAS.forEach(c => {
+    if (!c.area) return;
+    let d;
+    if (c.area === "park") d = poly(PARK, P);
+    else { const [s, n, w, e] = c.area; d = "M" + [[w, stV(s)], [e, stV(s)], [e, stV(n)], [w, stV(n)]].map(q => P(q).join(" ")).join("L") + "Z"; }
+    inside.append(svg("path", { class: "hood-area", id: `${prefix}-area-${c.id}`, d }));
+  });
+  const line = (a, b) => inside.append(svg("path", { class: "hood-line", d: `M${P(a).join(" ")}L${P(b).join(" ")}` }));
+  CROSS.forEach(([s, w, e]) => line([w, stV(s)], [e, stV(s)]));
+  ALONG.forEach(([u, s, n]) => line([u, stV(s)], [u, stV(n)]));
+  root.append(
+    inside,
+    svg("path", { class: "hood-line", d: openPath(QUEENS_SHORE, P) }),
+    svg("path", { class: "park", d: poly(PARK, P), "fill-opacity": .8 }),
+    svg("path", { class: "water", d: poly(RESERVOIR, P) }),
+    svg("path", { class: "island", d: poly(SHORE, P) })
+  );
+  CAMERAS.forEach(c => { if (c.area === "park") root.append(svg("path", { class: "hood-area", id: `${prefix}-park-${c.id}`, d: poly(PARK, P) })); });
+}
+const lightHood = (prefix, c, on) => ["area", "park"].forEach(k => $(`${prefix}-${k}-${c.id}`)?.classList.toggle("lit", on));
+
+/* ---------- Vertical collision-avoidance solver for entry map pins ---------- */
+function resolveVerticalLayout(items, H, topPad = 40) {
+  if (!items.length) return;
+  const topMin = topPad;
+  const botMax = Math.max(topMin + 10, H - 22);
+  const avail = botMax - topMin;
+  const gap = Math.max(28, Math.min(44, avail / Math.max(1, items.length - 0.5)));
+
+  items.sort((a, b) => a.targetY - b.targetY);
+  items.forEach(item => { item.by = Math.max(topMin, Math.min(botMax, item.targetY)); });
+
+  for (let idx = 1; idx < items.length; idx++) {
+    if (items[idx].by < items[idx - 1].by + gap) items[idx].by = items[idx - 1].by + gap;
+  }
+  if (items[items.length - 1].by > botMax) {
+    items[items.length - 1].by = botMax;
+    for (let idx = items.length - 2; idx >= 0; idx--) {
+      if (items[idx].by > items[idx + 1].by - gap) items[idx].by = items[idx + 1].by - gap;
+    }
+  }
+  if (items[0].by < topMin) {
+    const step = items.length > 1 ? avail / (items.length - 1) : 0;
+    items.forEach((item, idx) => { item.by = +(topMin + idx * step).toFixed(1); });
+  } else {
+    items.forEach(item => { item.by = +item.by.toFixed(1); });
+  }
+}
+
+/* ---------- Entry map: Battery Park to 181 St framed cleanly, Inwood bleeds off top ---------- */
+let pinPoints = [];
+function buildEntryMap() {
+  const map = $("entry-map"), W = map.clientWidth, H = map.clientHeight;
+  if (!W || !H) return;
+  map.replaceChildren(); map.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  // Frame vertically from Battery Park (40.7005) to St Nicholas @ 181 St (40.8492) so Washington Heights/Inwood bleeds naturally off the top
+  const vSouth = warpV(uv(40.7005, -74.0160)[1]);
+  const v181   = warpV(uv(40.8492, -73.9344)[1]);
+  const allU   = SHORE.map(p => uv(...p)[0]);
+  const u0 = Math.min(...allU), u1 = Math.max(...allU);
+
+  const topAnchor = 44;
+  const botAnchor = H - 24;
+  const k = Math.min((botAnchor - topAnchor) / (v181 - vSouth), (W - 60) / (u1 - u0));
+  const ox = (W - (u1 - u0) * k) / 2;
+  const P = ([u, v]) => [+(ox + (u - u0) * k).toFixed(1), +(topAnchor + (v181 - warpV(v)) * k).toFixed(1)];
+
+  drawIsland(map, P, "entry");
+
+  LABELS.forEach(([t, la, lo]) => {
+    const [x, y] = P(uv(la, lo));
+    if (k <= 22) return;
+    const n = svg("text", { class: "map-label", x, y, "text-anchor": "middle" });
+    t.split("|").forEach((part, j) => n.append(svg("tspan", { x, dy: j ? 10 : 0 }, part)));
+    map.append(n);
+  });
+
+  const river = (t, u, v, r) => {
+    const [x, y] = P([u, v]);
+    map.append(svg("text", { class: "map-label", "text-anchor": "middle", transform: `translate(${x} ${y}) rotate(${r})`, opacity: .7 }, t));
+  };
+  river("Hudson River", -1.9, 1.4, -90);
+  river("East River", 3.9, -7.6, -62);
+  const [qx, qy] = P(uv(40.7615, -73.9365));
+  map.append(svg("text", { class: "map-label", x: qx, y: qy, "text-anchor": "middle", opacity: .65 }, "Queens"));
+
+  const reach = Math.min(115, Math.max(48, W * .11));
+  const narrow = W < 640;
+  const leftMargin = narrow ? 24 : Math.min(172, Math.max(150, W * 0.16));
+  const rightMargin = narrow ? 24 : Math.min(172, Math.max(150, W * 0.16));
+
+  const sides = { "-1": [], "1": [] };
+  CAMERAS.forEach((c, i) => {
+    const [x, y] = P(uv(c.lat, c.lon));
+    const side = c.side;
+    const edge = P([side < 0 ? -.75 : 2.4, 0])[0];
+    let bx;
+    if (c.queens) bx = Math.min(W - rightMargin, Math.max(edge + reach * 0.65, x + 26));
+    else if (side < 0) bx = Math.max(leftMargin, Math.min(W - 22, edge - reach * 0.6));
+    else bx = Math.min(W - rightMargin, Math.max(22, edge + reach * 0.6));
+    sides[String(side)].push({ c, i, x, y, bx: +bx.toFixed(1), targetY: y, by: y });
+  });
+
+  resolveVerticalLayout(sides["-1"], H, 38);
+  resolveVerticalLayout(sides["1"], H, 58);
+
+  pinPoints = [];
+  [...sides["-1"], ...sides["1"]].forEach(({ c, i, x, y, bx, by }) => {
+    const side = c.side;
+    pinPoints[i] = [bx, by];
+    const isCompared = ui.compareMode && ui.compareSlots.includes(i);
+    const g = svg("g", {
+      class: "cam" + (isCompared ? " is-compared" : ""),
+      id: "entry-cam-" + c.id, tabindex: 0, role: "button", "aria-label": `${c.hood}: ${c.name}`
+    });
+
+    const icon = svg("g", { class: "icon" });
+    icon.append(
+      svg("circle", { class: "badge", cx: bx, cy: by, r: 13 }),
+      svg("path", { class: "glyph", d: `M${bx - 6.4} ${by - 3.4}h8.6v6.8h-8.6zM${bx + 2.2} ${by - 0.8}l4.0-2.6v6.8l-4.0-2.6` })
+    );
+
+    const anchor = side < 0 ? "end" : "start";
+    const tx = narrow
+      ? (side < 0 ? Math.max(115, bx + 15) : Math.min(W - 115, bx - 15))
+      : bx + side * 19;
+    const t1 = narrow ? by + 19 : by - 2;
+
+    g.append(
+      svg("path", { class: "leader", d: `M${x} ${y}L${bx} ${by}` }),
+      svg("circle", { class: "spot", cx: x, cy: y, r: 2.5 }),
+      svg("rect", { x: side < 0 ? bx - 144 : bx - 14, y: by - 14, width: 158, height: 28, fill: "transparent" }),
+      svg("text", { class: "hood-name", x: tx, y: t1, "text-anchor": anchor }, c.hood),
+      svg("text", { class: "cam-name", x: tx, y: t1 + 11, "text-anchor": anchor }, c.short),
+      icon
+    );
+
+    const handleActivate = () => {
+      if (ui.compareMode) toggleCompareCamera(i);
+      else openPlate(i);
+    };
+    g.addEventListener("click", handleActivate);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleActivate(); } });
+    ["mouseenter", "focus"].forEach(ev => g.addEventListener(ev, () => lightHood("entry", c, true)));
+    ["mouseleave", "blur"].forEach(ev => g.addEventListener(ev, () => lightHood("entry", c, false)));
+
+    // Strict icon-only hover-to-preview (never on text labels)
+    icon.addEventListener("mouseenter", () => {
+      if (ui.view === "map" && !busy && !ui.compareMode && !ui.playAll) {
+        ui.hoveredCam = i;
+        AtlasAudio.preview(stateForCamera(i));
+        updateEntryDock();
+        drawEntrySpectrum();
+      }
+    });
+    icon.addEventListener("mouseleave", () => {
+      if (ui.view === "map" && !ui.compareMode && !ui.playAll) {
+        ui.hoveredCam = null;
+        AtlasAudio.stopPreview();
+        updateEntryDock();
+        drawEntrySpectrum();
+      }
+    });
+
+    map.append(g);
+  });
+}
+
+/* ---------- Small atlas inside Interface #2 ---------- */
+function buildMap() {
+  const map = $("atlas-map"), k = 15.2;
+  const P = ([u, v]) => [+(125 + (u - 1.3) * k).toFixed(1), +(145 - (v + 1.8) * k).toFixed(1)];
+  drawIsland(map, P, "mini");
+  const [lx, ly] = P(uv(40.7835, -73.9668));
+  map.append(svg("text", { class: "map-label", x: lx, y: ly, "text-anchor": "middle" }, "Central Park"));
+  const [qx, qy] = P(uv(40.7615, -73.9365));
+  map.append(svg("text", { class: "map-label", x: qx, y: qy, "text-anchor": "middle", opacity: .65 }, "Queens"));
+  CAMERAS.forEach((c, i) => {
+    const [x, y] = P(uv(c.lat, c.lon));
+    const g = svg("g", { class: "pin", id: "pin-" + c.id });
+    g.append(
+      svg("circle", { cx: x, cy: y, r: 9, fill: "transparent" }),
+      svg("circle", { class: "ring", cx: x, cy: y, r: 7 }),
+      svg("circle", { class: "mark", cx: x, cy: y, r: 3.2 }),
+      svg("title", {}, `${pad2(i)} · ${c.name}`)
+    );
+    g.addEventListener("click", () => selectCamera(i));
+    map.append(g);
+  });
+}
+
+/* ---------- Guide Side Panel Logic ---------- */
+function buildGuide() {
+  const list = $("guide-list");
+  list.replaceChildren();
+  GUIDE_PAIRS.forEach((pair, idx) => {
+    const btn = el("button", {
+      type: "button", class: "guide-card", id: "guide-card-" + idx, "aria-pressed": "false",
+      onclick: () => selectGuidePair(idx)
+    },
+      el("span", { class: "guide-card-title" }, pair.title),
+      el("span", { class: "guide-card-sub" }, pair.sub)
+    );
+    list.append(btn);
+  });
+}
+
+function toggleGuidePanel(forceState) {
+  ui.guideOpen = typeof forceState === "boolean" ? forceState : !ui.guideOpen;
+  $("guide-panel").hidden = !ui.guideOpen;
+  $("guide-btn").setAttribute("aria-pressed", ui.guideOpen);
+}
+
+function selectGuidePair(idx) {
+  const pair = GUIDE_PAIRS[idx];
+  const i0 = CAMERAS.findIndex(c => c.id === pair.ids[0]);
+  const i1 = CAMERAS.findIndex(c => c.id === pair.ids[1]);
+  if (i0 === -1 || i1 === -1) return;
+
+  // Enter Compare Mode cleanly and load both cameras
+  if (ui.playAll) { ui.playAll = false; AtlasAudio.stop(); }
+  ui.hoveredCam = null;
+  AtlasAudio.stopPreview();
+  AtlasAudio.stopAllCompare();
+
+  ui.compareMode = true;
+  ui.compareSlots = [i0, i1];
+  ui.comparePlaying = [false, false];
+  ui.activeGuide = idx;
+
+  GUIDE_PAIRS.forEach((_, j) => $("guide-card-" + j)?.setAttribute("aria-pressed", j === idx));
+  $("guide-note-text").textContent = pair.note;
+  $("guide-note-box").hidden = false;
+
+  updateEntryDock();
+  buildEntryMap();
+  drawEntrySpectrum();
+}
+
+/* ---------- Play All & Dual-Listen Compare Mode Logic ---------- */
+function togglePlayAll() {
+  if (ui.compareMode) exitCompareMode();
+  ui.playAll = !ui.playAll;
+  ui.hoveredCam = null;
+  if (ui.playAll) AtlasAudio.playAll(CAMERAS);
+  else AtlasAudio.stop();
+  updateEntryDock();
+  drawEntrySpectrum();
+}
+
+function toggleCompareMode() {
+  if (ui.compareMode) {
+    exitCompareMode();
+  } else {
+    if (ui.playAll) { ui.playAll = false; AtlasAudio.stop(); }
+    ui.hoveredCam = null;
+    AtlasAudio.stopPreview();
+    ui.compareMode = true;
+    updateEntryDock();
+    buildEntryMap();
+    drawEntrySpectrum();
+  }
+}
+
+function exitCompareMode() {
+  ui.compareMode = false;
+  ui.comparePlaying = [false, false];
+  ui.activeGuide = null;
+  AtlasAudio.stopAllCompare();
+  GUIDE_PAIRS.forEach((_, j) => $("guide-card-" + j)?.setAttribute("aria-pressed", "false"));
+  $("guide-note-box").hidden = true;
+  updateEntryDock();
+  buildEntryMap();
+  drawEntrySpectrum();
+}
+
+function toggleCompareCamera(camIdx) {
+  const existing = ui.compareSlots.indexOf(camIdx);
+  if (existing !== -1) {
+    clearCompareSlot(existing);
+    return;
+  }
+  const targetSlot = ui.compareSlots[0] === null ? 0 : ui.compareSlots[1] === null ? 1 : 1;
+  ui.compareSlots[targetSlot] = camIdx;
+  if (ui.comparePlaying[targetSlot]) {
+    AtlasAudio.setCompareSlot(targetSlot, stateForCamera(camIdx));
+  }
+  updateEntryDock();
+  buildEntryMap();
+  drawEntrySpectrum();
+}
+
+function clearCompareSlot(slot) {
+  ui.compareSlots[slot] = null;
+  if (ui.comparePlaying[slot]) {
+    ui.comparePlaying[slot] = false;
+    AtlasAudio.setCompareSlot(slot, null);
+  }
+  updateEntryDock();
+  buildEntryMap();
+  drawEntrySpectrum();
+}
+
+function toggleCompareListen(slot) {
+  const camIdx = ui.compareSlots[slot];
+  if (camIdx === null) return;
+  ui.comparePlaying[slot] = !ui.comparePlaying[slot];
+  AtlasAudio.setCompareSlot(slot, ui.comparePlaying[slot] ? stateForCamera(camIdx) : null);
+  updateEntryDock();
+  drawEntrySpectrum();
+}
+
+function updateEntryDock() {
+  $("play-all-btn").setAttribute("aria-pressed", ui.playAll);
+  $("play-all-btn").textContent = ui.playAll ? "Stop all" : "Play all (19)";
+  $("compare-btn").setAttribute("aria-pressed", ui.compareMode);
+  $("compare-btn").textContent = ui.compareMode ? "Exit compare" : "Compare";
+  $("guide-btn").setAttribute("aria-pressed", ui.guideOpen);
+
+  $("dock-single").hidden = ui.compareMode;
+  $("dock-compare").hidden = !ui.compareMode;
+
+  if (!ui.compareMode) {
+    if (ui.playAll) {
+      $("dock-title").textContent = "All 19 cameras";
+      const t = { trucks: 0, cars: 0, bikes: 0, pedestrians: 0 };
+      CAMERAS.forEach(c => CATEGORIES.forEach(k => t[k.id] += c.counts[k.id] || 0));
+      $("dock-counts").textContent = `${t.trucks}T · ${t.cars}C · ${t.bikes}B · ${t.pedestrians}P`;
+    } else if (ui.hoveredCam !== null) {
+      const c = CAMERAS[ui.hoveredCam];
+      $("dock-title").textContent = `${c.hood} — ${c.name}`;
+      $("dock-counts").textContent = formatCounts(c);
+    } else {
+      $("dock-title").textContent = "Hover a camera icon to preview";
+      $("dock-counts").textContent = "19 cameras";
+    }
+  } else {
+    [0, 1].forEach(slot => {
+      const camIdx = ui.compareSlots[slot];
+      const isLive = ui.comparePlaying[slot];
+      $("cmp-panel-" + slot).classList.toggle("is-active", isLive);
+      const nameEl = $("cmp-name-" + slot);
+      if (camIdx === null) {
+        nameEl.textContent = "Click a camera on the map";
+        nameEl.classList.add("is-empty");
+        $("cmp-sub-" + slot).textContent = "—";
+        $("cmp-listen-" + slot).disabled = true;
+        $("cmp-listen-" + slot).setAttribute("aria-pressed", "false");
+        $("cmp-listen-" + slot).textContent = "Listen";
+        $("cmp-clear-" + slot).disabled = true;
+      } else {
+        const c = CAMERAS[camIdx];
+        nameEl.textContent = `${c.name} · ${c.hood}`;
+        nameEl.classList.remove("is-empty");
+        $("cmp-sub-" + slot).textContent = formatCounts(c);
+        $("cmp-listen-" + slot).disabled = false;
+        $("cmp-listen-" + slot).setAttribute("aria-pressed", isLive);
+        $("cmp-listen-" + slot).textContent = isLive ? "Stop" : "Listen";
+        $("cmp-clear-" + slot).disabled = false;
+      }
+    });
+  }
+}
+
+/* ---------- Map <-> Plate Transitions ---------- */
+let busy = false;
+const EASE = "cubic-bezier(.7,0,.2,1)";
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pinOnScreen(i) {
+  const r = $("entry-map").getBoundingClientRect(), [x, y] = pinPoints[i] || [r.width / 2, r.height / 2];
+  return { x: r.left + x, y: r.top + y, mx: x, my: y };
+}
+async function morph(i, opening) {
+  const plate = $("plate-view"), map = $("entry-map"), top = $("site-header").offsetHeight;
+  plate.style.top = top + "px"; plate.classList.add("overlay"); plate.hidden = false;
+  render();
+  const p = pinOnScreen(i), cx = p.x, cy = p.y - top;
+  const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 40;
+  const box = $("frame-box").getBoundingClientRect();
+  const dx = p.x - (box.left + box.width / 2), dy = p.y - (box.top + box.height / 2);
+  map.style.transformOrigin = `${p.mx}px ${p.my}px`;
+  const o = { duration: 850, easing: EASE, fill: "both", direction: opening ? "normal" : "reverse" };
+  const runs = [
+    map.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(3.2)", opacity: .15 }], o),
+    plate.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(16px at ${cx}px ${cy}px)`, offset: .15 }, { clipPath: `circle(${far}px at ${cx}px ${cy}px)` }], o),
+    $("frame-box").animate([{ transform: `translate(${dx}px,${dy}px) scale(.05)`, borderRadius: "50%" }, { transform: "none", borderRadius: "0" }], o)
+  ];
+  await Promise.all(runs.map(a => a.finished));
+  runs.forEach(a => a.cancel());
+}
+async function openPlate(i) {
+  if (busy || ui.view === "plate") return;
+  busy = true;
+  ui.playAll = false;
+  ui.comparePlaying = [false, false];
+  ui.hoveredCam = null;
+  AtlasAudio.stop();
+  AtlasAudio.stopAllCompare();
+  ui.playing = false;
+  ui.cam = i; ui.view = "plate";
+  lightHood("entry", CAMERAS[i], false);
+  window.scrollTo(0, 0);
+  if (!still()) await morph(i, true);
+  $("entry-view").hidden = true;
+  $("plate-view").classList.remove("overlay"); $("plate-view").hidden = false;
+  render(); $("back-to-map").focus({ preventScroll: true });
+  busy = false;
+}
+async function closePlate() {
+  if (busy || ui.view === "map") return;
+  busy = true;
+  if (ui.playing) togglePlay();
+  ui.view = "map";
+  window.scrollTo(0, 0);
+  $("entry-view").hidden = false;
+  updateEntryDock();
+  buildEntryMap();
+  if (!still()) await morph(ui.cam, false);
+  $("plate-view").hidden = true; $("plate-view").classList.remove("overlay");
+  $("entry-cam-" + CAMERAS[ui.cam].id)?.focus({ preventScroll: true });
+  drawEntrySpectrum();
+  busy = false;
+}
+
+/* ---------- Interface #2 Controls & Render ---------- */
+function buildControls() {
+  CAMERAS.forEach((c, i) => $("location-list").append(el("li", {},
+    el("button", { type: "button", id: "location-" + c.id, onclick: () => selectCamera(i) },
+      el("span", { class: "num" }, pad2(i)), el("span", { class: "name" }, c.name)))));
+
+  CATEGORIES.forEach(k => $("legend").append(
+    el("li", { class: "track", id: "track-" + k.id, "data-category": k.id, style: `--c:var(--${k.id === "pedestrians" ? "peds" : k.id})` },
+      el("div", { class: "track-top" },
+        el("span", { class: "dot" }), el("span", { class: "track-name" }, k.name),
+        el("span", { class: "track-count", id: "count-" + k.id })),
+      el("p", { class: "track-weight" }, k.weight),
+      el("div", { class: "track-bottom" },
+        el("span", { class: "tally", id: "tally-" + k.id, "aria-hidden": "true" }),
+        el("button", { type: "button", class: "toggle", id: "track-mute-" + k.id, "aria-label": "Mute " + k.name, title: "Mute", onclick: () => toggle(ui.muted, k.id) }, "M"),
+        el("button", { type: "button", class: "toggle", id: "track-solo-" + k.id, "aria-label": "Solo " + k.name, title: "Solo", onclick: () => toggle(ui.soloed, k.id) }, "S")))));
+}
+
+function selectCamera(i) { ui.cam = (i + CAMERAS.length) % CAMERAS.length; render(); }
+function toggle(set, id) { set.has(id) ? set.delete(id) : set.add(id); ui.beforePedSolo = null; render(); }
+
+const isPedSolo = () => ui.soloed.size === 1 && ui.soloed.has("pedestrians") && !ui.muted.has("pedestrians");
+function togglePedSolo() {
+  if (isPedSolo()) {
+    const prev = ui.beforePedSolo || { muted: [], soloed: [] };
+    ui.muted = new Set(prev.muted); ui.soloed = new Set(prev.soloed); ui.beforePedSolo = null;
+  } else {
+    ui.beforePedSolo = { muted: [...ui.muted], soloed: [...ui.soloed] };
+    ui.soloed = new Set(["pedestrians"]); ui.muted.delete("pedestrians");
+  }
+  render();
+}
+
+function togglePlay() {
+  ui.playing = !ui.playing;
+  try { ui.playing ? AtlasAudio.play(getState()) : AtlasAudio.stop(); }
+  catch (err) { console.error("Audio engine error:", err); ui.playing = false; }
+  render();
+  drawPlateSpectrum();
+}
+
+function render() {
+  const c = CAMERAS[ui.cam];
+
+  CAMERAS.forEach((x, i) => {
+    const btn = $("location-" + x.id);
+    btn.setAttribute("aria-pressed", i === ui.cam);
+    $("pin-" + x.id).classList.toggle("active", i === ui.cam);
+    lightHood("mini", x, i === ui.cam);
+    if (i === ui.cam && ui.view === "plate") {
+      const list = $("location-list");
+      const itemTop = btn.offsetTop - list.offsetTop;
+      const itemBottom = itemTop + btn.offsetHeight;
+      if (itemTop < list.scrollTop) list.scrollTop = itemTop;
+      else if (itemBottom > list.scrollTop + list.clientHeight) list.scrollTop = itemBottom - list.clientHeight;
+    }
+  });
+
+  $("frame-title").textContent = c.name;
+  $("frame-hood").textContent = c.hood;
+
+  const img = $("frame-image");
+  img.hidden = !c.image; $("frame-placeholder").hidden = !!c.image;
+  if (c.image) { img.src = c.image; img.alt = `${c.name}, ${c.hood}`; } else img.removeAttribute("src");
+  img.onerror = () => { img.hidden = true; $("frame-placeholder").hidden = false; $("frame-placeholder-label").textContent = "file not found: " + c.image; };
+  $("frame-placeholder-label").textContent = c.name;
+
+  $("field-note").textContent = c.note;
+
+  CATEGORIES.forEach(k => {
+    const n = c.counts[k.id] || 0, row = $("track-" + k.id);
+    $("count-" + k.id).textContent = n;
+    $("tally-" + k.id).replaceChildren(...Array.from({ length: Math.min(n, 100) }, () => el("i")));
+    $("track-mute-" + k.id).setAttribute("aria-pressed", ui.muted.has(k.id));
+    $("track-solo-" + k.id).setAttribute("aria-pressed", ui.soloed.has(k.id));
+    row.classList.toggle("silenced", !isAudible(k.id));
+    row.classList.toggle("solo", ui.soloed.has(k.id));
+  });
+
+  $("solo-pedestrians").setAttribute("aria-pressed", isPedSolo());
+  $("solo-pedestrians").textContent = isPedSolo() ? "Return the traffic" : "Solo pedestrians";
+  $("play-toggle").setAttribute("aria-pressed", ui.playing);
+  $("play-toggle").textContent = ui.playing ? "Stop audio" : "Play audio";
+
+  const total = CATEGORIES.reduce((s, k) => s + (c.counts[k.id] || 0), 0);
+  const heard = CATEGORIES.reduce((s, k) => s + (isAudible(k.id) ? c.counts[k.id] || 0 : 0), 0);
+  $("status-text").textContent = `${total} bodies and vehicles in frame`;
+  $("mix-status").textContent = `${heard} in the mix`;
+  $("engine-status").textContent = ui.playing ? "Live spectrum" : "Stopped";
+
+  const state = getState();
+  try { AtlasAudio.update(state); } catch (err) { console.error("Audio engine error:", err); }
+  if (!ui.playing) drawPlateSpectrum();
+}
+
+/* ---------- Shared Spectrum Renderer (30 Hz to 2.6 kHz log scale, fits the synth's actual range) ---------- */
+function renderSpectrumCanvas(cv, { counts, liveAnalyser, showLabels, audibilityFn }) {
+  const g = cv.getContext("2d"), r = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) {
+    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+  }
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  const css = getComputedStyle(document.documentElement), color = v => css.getPropertyValue(v).trim();
+  const LO = 30, HI = 2600, x = hz => Math.log(hz / LO) / Math.log(HI / LO) * w;
+  const labelSpace = showLabels ? 15 : 0;
+  const barY = h - labelSpace - 4;
+  const baseLineY = barY - 6;
+  const maxTraceH = Math.max(10, baseLineY - 4);
+
+  // Colored category bands + proportional faint tier bars + minimalist labels
+  CATEGORIES.forEach(k => {
+    const x0 = x(k.range[0]), x1 = x(k.range[1]);
+    const prof = counts ? getCategoryProfile(k.id, counts[k.id] || 0) : { visual: 0 };
+    const audible = audibilityFn ? audibilityFn(k.id) : true;
+
+    // Faint proportional count-tier indicator bar above baseline
+    if (counts && prof.visual > 0) {
+      const fillH = prof.visual * maxTraceH * 0.78;
+      g.globalAlpha = liveAnalyser ? 0.14 : 0.22;
+      g.fillStyle = color(k.id === "pedestrians" ? "--peds" : "--" + k.id);
+      g.fillRect(x0, baseLineY - fillH, x1 - x0, fillH);
+    }
+
+    // Bottom category band strip
+    g.globalAlpha = audible ? (counts ? (prof.visual > 0 ? 0.4 + prof.visual * 0.6 : 0.16) : 0.9) : 0.18;
+    g.fillStyle = color(k.id === "pedestrians" ? "--peds" : "--" + k.id);
+    g.fillRect(x0, barY, x1 - x0, 3.5);
+
+    if (showLabels) {
+      g.globalAlpha = audible ? (counts && prof.visual === 0 ? 0.35 : 0.85) : 0.25;
+      g.fillStyle = color("--muted");
+      g.font = '9px "DM Mono", monospace';
+      g.textAlign = "center";
+      g.fillText(k.short, (x0 + x1) / 2, h - 2);
+    }
+  });
+  g.globalAlpha = 1;
+
+  // Baseline
+  g.fillStyle = color("--line");
+  g.fillRect(0, baseLineY, w, 1);
+
+  // Live FFT waveform overlay
+  if (liveAnalyser) {
+    const data = new Uint8Array(liveAnalyser.frequencyBinCount);
+    liveAnalyser.getByteFrequencyData(data);
+    const nyq = liveAnalyser.context.sampleRate / 2;
+    g.strokeStyle = color("--ink");
+    g.lineWidth = 1.25;
+    g.beginPath();
+    for (let px = 0; px <= w; px += 2) {
+      const hz = LO * Math.pow(HI / LO, px / w);
+      const v = data[Math.min(data.length - 1, Math.round(hz / nyq * data.length))] / 255;
+      const y = baseLineY - v * maxTraceH;
+      px ? g.lineTo(px, y) : g.moveTo(px, y);
+    }
+    g.stroke();
+  }
+}
+
+let plateRaf = 0;
+function drawPlateSpectrum() {
+  cancelAnimationFrame(plateRaf);
+  if (ui.view !== "plate") return;
+  renderSpectrumCanvas($("visualizer"), {
+    counts: null,
+    liveAnalyser: ui.playing ? AtlasAudio.getAnalyser() : null,
+    showLabels: false,
+    audibilityFn: isAudible
+  });
+  if (ui.playing) plateRaf = requestAnimationFrame(drawPlateSpectrum);
+}
+
+let entryRaf = 0;
+function drawEntrySpectrum() {
+  cancelAnimationFrame(entryRaf);
+  if (ui.view !== "map") return;
+
+  if (!ui.compareMode) {
+    let counts = null;
+    if (ui.playAll) counts = { trucks: 3, cars: 20, bikes: 4, pedestrians: 95 };
+    else if (ui.hoveredCam !== null) counts = CAMERAS[ui.hoveredCam].counts;
+    const liveAn = (ui.playAll || ui.hoveredCam !== null) ? AtlasAudio.getAnalyser() : null;
+
+    renderSpectrumCanvas($("entry-visualizer"), {
+      counts,
+      liveAnalyser: liveAn,
+      showLabels: true
+    });
+  } else {
+    [0, 1].forEach(slot => {
+      const camIdx = ui.compareSlots[slot];
+      const counts = camIdx !== null ? CAMERAS[camIdx].counts : null;
+      renderSpectrumCanvas($("cmp-canvas-" + slot), {
+        counts,
+        liveAnalyser: ui.comparePlaying[slot] ? AtlasAudio.getCompareAnalyser(slot) : null,
+        showLabels: true
+      });
+    });
+  }
+
+  if (AtlasAudio.isAnyActive()) entryRaf = requestAnimationFrame(drawEntrySpectrum);
+}
+
+/* ---------- Light / Dark Theme ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("theme-toggle").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  try { localStorage.setItem("atlas-theme", t); } catch (e) {}
+  drawPlateSpectrum();
+  drawEntrySpectrum();
+}
+
+/* ---------- Init ---------- */
+buildMap();
+buildControls();
+buildGuide();
+
+$("play-toggle").onclick = togglePlay;
+$("solo-pedestrians").onclick = togglePedSolo;
+$("guide-btn").onclick = () => toggleGuidePanel();
+$("guide-close").onclick = () => toggleGuidePanel(false);
+$("compare-btn").onclick = toggleCompareMode;
+$("play-all-btn").onclick = togglePlayAll;
+[0, 1].forEach(slot => {
+  $("cmp-listen-" + slot).onclick = () => toggleCompareListen(slot);
+  $("cmp-clear-" + slot).onclick = () => clearCompareSlot(slot);
+});
+$("back-to-map").onclick = closePlate;
+$("theme-toggle").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || busy) return;
+  if (ui.view === "plate") {
+    if (e.key === "Escape") return closePlate();
+    if (e.code === "Space") { if (e.target.tagName === "BUTTON") return; e.preventDefault(); togglePlay(); }
+    else if (e.key.toLowerCase() === "p") togglePedSolo();
+    else if (e.key === "ArrowRight") selectCamera(ui.cam + 1);
+    else if (e.key === "ArrowLeft") selectCamera(ui.cam - 1);
+  } else if (ui.view === "map" && e.key === "Escape") {
+    if (ui.guideOpen) toggleGuidePanel(false);
+    else if (ui.compareMode) exitCompareMode();
+  }
+});
+
+const unlockAudioOnce = () => { if (AtlasAudio.unlock) AtlasAudio.unlock(); };
+document.addEventListener("pointerdown", unlockAudioOnce, { once: true });
+document.addEventListener("keydown", unlockAudioOnce, { once: true });
+
+window.addEventListener("resize", () => {
+  drawPlateSpectrum();
+  if (ui.view === "map") { buildEntryMap(); drawEntrySpectrum(); }
+});
+window.addEventListener("load", () => { render(); drawEntrySpectrum(); });
+
+let saved = null; try { saved = localStorage.getItem("atlas-theme"); } catch (e) {}
+setTheme(saved || "light");
+updateEntryDock();
+render();
+buildEntryMap();
+drawEntrySpectrum();
+</script>
+</body>
+</html>
